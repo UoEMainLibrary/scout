@@ -8,13 +8,11 @@ Signals are fixed identifiers that SCOUT computes internally, not free text, so 
 
 CONFIG = {
 
-  "core_domain":       "example.ac.uk",  # leave unset to auto-detect
-  "alpha":             0.15,             # Difficulty's max discount on Priority
-  "volume_percentile": 0.95,             # percentile ceiling for volume-based signals
+  "core_domain":       "example.ac.uk",
+  "alpha":             0.15,
+  "volume_percentile": 0.95,
 
-  # ------------------- Priority Categories -------------------
-
-  # Category weights sum to 100; signal weights sum to 1 within a category
+  # ------------------- Priority categories -------------------
 
   "priority_categories": {
     "institutional_value": {
@@ -56,9 +54,7 @@ CONFIG = {
     },
   },
 
-  # ------------------- Tag Vocabulary -------------------
-
-  # Add your own tags below, each weighted by priority
+  # ------------------- Tag vocabulary -------------------
 
   "institutional_tags": [
     {"tag": "Example Tag", "priority": 3},
@@ -75,9 +71,7 @@ CONFIG = {
     {"tag": "For Review - Example", "priority": -15},
   ],
 
-  # ------------------- Grading Bands -------------------
-
-  # A+-F bands, 0-100
+  # ------------------- Grading bands -------------------
 
   "priority_f_min": 67,
   "priority_d_min": 47,
