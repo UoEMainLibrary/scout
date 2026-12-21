@@ -16,7 +16,7 @@
 (() => {
   "use strict";
 
-  /* ------------------- CSV Parser ------------------- */
+  /* ------------------- CSV parser ------------------- */
 
   function parseCSV(text) {
     const rows = [];
@@ -110,7 +110,7 @@
     };
   }
 
-  /* ------------------- Shared Style Tokens ------------------- */
+  /* ------------------- Shared style tokens ------------------- */
 
   const TEXT = {
     tiny: "text-[10px]",
@@ -284,7 +284,7 @@
     gmOrLocalClear(STORE_KEY);
   }
 
-  /* ------------------- Page Detection ------------------- */
+  /* ------------------- Page detection ------------------- */
 
   function findHostCells() {
     return Array.from(document.querySelectorAll("td.sticky-left-2"));
@@ -332,9 +332,9 @@
     return text
       .split(" | ")
       .map((part) => {
-        const m = part.trim().match(/^(.+?):\s*([\d.]+|–)\s*\/\s*([\d.]+)$/);
+        const m = part.trim().match(/^(.+?):\s*([\d.]+|-)\s*\/\s*([\d.]+)$/);
         if (!m) return null;
-        return { label: m[1].trim(), pts: m[2] === "–" ? 0 : parseFloat(m[2]), max: parseFloat(m[3]) };
+        return { label: m[1].trim(), pts: m[2] === "-" ? 0 : parseFloat(m[2]), max: parseFloat(m[3]) };
       })
       .filter(Boolean);
   }
@@ -394,7 +394,7 @@
             (c) => `
         <div class="${STAT_TILE_CLASS}">
           <div class="${TYPE.meta}">${escapeHtml(c.label)}</div>
-          <div class="mt-0.5 ${TYPE.stat} font-bold">${c.pts != null ? formatScore(c.pts) : "–"}<span class="${TYPE.stat} font-medium text-muted-foreground">/${formatScore(c.max)}</span></div>
+          <div class="mt-0.5 ${TYPE.stat} font-bold">${c.pts != null ? formatScore(c.pts) : "-"}<span class="${TYPE.stat} font-medium text-muted-foreground">/${formatScore(c.max)}</span></div>
         </div>`
           )
           .join("")}</div>`
@@ -423,7 +423,7 @@
     tooltipEl.className = `${TOOLTIP_BASE_CLASS} w-72`;
     const msg =
       reason === "notInCsv"
-        ? "This site isn't in the uploaded CSV — it may be new, or filtered out of that export."
+        ? "This site isn't in the uploaded CSV - it may be new, or filtered out of that export."
         : "Upload a CSV from the SCOUT button in the toolbar above to see this site's Priority and Difficulty.";
     tooltipEl.innerHTML = `
       <div class="${TYPE.title}">No data for this site</div>
@@ -599,7 +599,7 @@
         (k) => `
         <div class="${STAT_TILE_CLASS}">
           <div class="${TYPE.meta}">${escapeHtml(FACET_LABELS[k])}</div>
-          <div class="mt-0.5 ${TYPE.stat} font-bold ${levelClass(t[k])}">${t[k] != null ? formatScore(t[k]) : "–"}</div>
+          <div class="mt-0.5 ${TYPE.stat} font-bold ${levelClass(t[k])}">${t[k] != null ? formatScore(t[k]) : "-"}</div>
         </div>`
       )
       .join("");
@@ -652,11 +652,11 @@
         <div class="rounded-lg bg-muted/40 p-4">
           <div class="flex items-baseline justify-between">
             <div class="${TYPE.meta}">Website Archivability</div>
-            <div class="${levelClass(overall)}"><span class="${TYPE.stat} font-bold">${overall != null ? formatScore(overall) : "–"}</span><span class="${TYPE.stat} font-medium text-muted-foreground">/100</span></div>
+            <div class="${levelClass(overall)}"><span class="${TYPE.stat} font-bold">${overall != null ? formatScore(overall) : "-"}</span><span class="${TYPE.stat} font-medium text-muted-foreground">/100</span></div>
           </div>
           <div class="mt-3 grid grid-cols-4 gap-2">${facetsHtml}</div>
         </div>
-        <div class="mt-2 ${TYPE.meta} leading-snug">Higher is more archivable here — the opposite direction from Difficulty above. A one-off check against archiveready.com, separate from the automated score.</div>
+        <div class="mt-2 ${TYPE.meta} leading-snug">Higher is more archivable here - the opposite direction from Difficulty above. A one-off check against archiveready.com, separate from the automated score.</div>
         <div class="mt-5 border-t pt-4">
           <div class="flex items-center justify-between gap-2">
             <div class="${TYPE.subhead}">Findings</div>
@@ -737,7 +737,7 @@
     return btn;
   }
 
-  /* ------------------- Inventory Rows ------------------- */
+  /* ------------------- Inventory rows ------------------- */
 
   let currentDataset = null;
 
@@ -764,7 +764,7 @@
   function emptyChipEl(reason) {
     const chip = document.createElement("span");
     chip.className = `scout-chip ${BADGE_BASE} ${BADGE_SIZE.sm} border text-muted-foreground`;
-    chip.textContent = reason === "notInCsv" ? "?" : "–";
+    chip.textContent = reason === "notInCsv" ? "?" : "-";
     chip.dataset.scoutEmptyReason = reason;
     return chip;
   }
@@ -1029,7 +1029,7 @@
     };
     reader.onerror = () => {
       console.warn("[SCOUT] couldn't read the file:", reader.error);
-      alert("SCOUT couldn't read that file — please try again.");
+      alert("SCOUT couldn't read that file - please try again.");
     };
     reader.readAsText(file);
   }
