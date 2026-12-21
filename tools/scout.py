@@ -8,6 +8,7 @@ import argparse
 import ast
 import importlib.util
 import math
+import os
 import re
 import sys
 
@@ -22,25 +23,92 @@ import pandas as pd
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
 
+class UI:
+  SYMBOLS = {
+    "info":  "[▪]",
+    "ok":    "[✓]",
+    "error": "[✕]",
+    "issue": "[-]",
+  }
+
+  COLORS = {
+    "info":  None,
+    "ok":    (140, 224, 0),
+    "error": (219, 47, 47),
+    "issue": (255, 169, 0),
+  }
+
+  ANSI = {
+    "info":  "39",
+    "ok":    "32",
+    "error": "31",
+    "issue": "33",
+  }
+
+  ENABLED = not os.environ.get("NO_COLOR") and (sys.stdout.isatty() or bool(os.environ.get("FORCE_COLOR")))
+  TRUECOLOR = os.environ.get("COLORTERM") in ("truecolor", "24bit")
+  NAME = os.path.splitext(os.path.basename(sys.argv[0]))[0].replace("_", " ").upper().replace("CRT SH", "CRT.SH")
+  RULE = "─" * 32
+  _banner = False
+
+  @classmethod
+  def paint(cls, text, kind):
+    if not cls.ENABLED:
+      return text
+    code = "38;2;{};{};{}".format(*cls.COLORS[kind]) if cls.TRUECOLOR and cls.COLORS[kind] else cls.ANSI[kind]
+    return f"\033[{code}m{text}\033[0m"
+
+  @classmethod
+  def dim(cls, text):
+    return f"\033[2m{text}\033[0m" if cls.ENABLED else text
+
+  @classmethod
+  def banner(cls):
+    if cls._banner:
+      return
+    cls._banner = True
+    print(cls.NAME)
+    print(cls.dim(cls.RULE))
+
+  @classmethod
+  def log(cls, kind, message):
+    cls.banner()
+    mark = cls.paint("▪", kind) if cls.ENABLED else cls.SYMBOLS[kind]
+    print(f"{mark} {message}")
+
+  @classmethod
+  def tree(cls, lines, indent=""):
+    for i, line in enumerate(lines):
+      cls.leaf(line, last=i == len(lines) - 1, indent=indent)
+
+  @classmethod
+  def leaf(cls, text, last=False, indent=""):
+    print(f"{indent}{cls.dim('└─' if last else '├─')} {text}")
+
+  @staticmethod
+  def line():
+    print()
+
+
 def _load_config(suffix, module_key):
   candidates = sorted(CONFIG_DIR.glob(f"*.{suffix}.py"))
   if len(candidates) > 1:
-    print(f"[✕] Found more than one config/*.{suffix}.py file: {', '.join(p.name for p in candidates)}")
-    print(f"    └─ Keep at most one config/*.{suffix}.py file")
+    UI.log("error", f"Found more than one config/*.{suffix}.py file: {', '.join(p.name for p in candidates)}")
+    UI.leaf(f"Keep at most one config/*.{suffix}.py file", last=True)
     sys.exit(1)
 
   if candidates:
     path = candidates[0]
   else:
-    print(f"[✕] No {suffix} config found in config/")
-    print(f"    └─ Create config/<yourname>.{suffix}.py - see config/{suffix}.py for the required fields")
+    UI.log("error", f"No {suffix} config found in config/")
+    UI.leaf(f"Create config/<yourname>.{suffix}.py - see config/{suffix}.py for the required fields", last=True)
     sys.exit(1)
 
   spec = importlib.util.spec_from_file_location(path.stem, path)
   module = importlib.util.module_from_spec(spec)
   spec.loader.exec_module(module)
   if not hasattr(module, module_key):
-    print(f"[✕] config/{path.name} doesn't define a {module_key} dict")
+    UI.log("error", f"config/{path.name} does not define a {module_key} dict")
     sys.exit(1)
   return getattr(module, module_key), path.name
 
@@ -56,8 +124,8 @@ REQUIRED_INSTITUTION_KEYS = [
 ]
 missing_keys = [k for k in REQUIRED_INSTITUTION_KEYS if k not in institution_config]
 if missing_keys:
-  print(f"[✕] config/{INSTITUTION_CONFIG_NAME} is missing: {', '.join(missing_keys)}")
-  print("    └─ Compare against config/priority.py")
+  UI.log("error", f"config/{INSTITUTION_CONFIG_NAME} is missing: {', '.join(missing_keys)}")
+  UI.leaf("Compare against config/priority.py", last=True)
   sys.exit(1)
 
 REQUIRED_DIFFICULTY_KEYS = [
@@ -67,8 +135,8 @@ REQUIRED_DIFFICULTY_KEYS = [
 ]
 missing_keys = [k for k in REQUIRED_DIFFICULTY_KEYS if k not in DIFFICULTY]
 if missing_keys:
-  print(f"[✕] config/{DIFFICULTY_CONFIG_NAME} is missing: {', '.join(missing_keys)}")
-  print("    └─ Compare against config/difficulty.py")
+  UI.log("error", f"config/{DIFFICULTY_CONFIG_NAME} is missing: {', '.join(missing_keys)}")
+  UI.leaf("Compare against config/difficulty.py", last=True)
   sys.exit(1)
 
 CONFIG = {**DIFFICULTY, **institution_config}
@@ -80,8 +148,8 @@ def _index_tags(entries, list_name):
   try:
     return {entry["tag"]: entry for entry in entries}
   except (TypeError, KeyError):
-    print(f"[✕] config/{INSTITUTION_CONFIG_NAME}: '{list_name}' entries must be "
-          '{"tag": ..., "priority": n} dicts')
+    UI.log("error", f"config/{INSTITUTION_CONFIG_NAME}: '{list_name}' entries must be "
+           '{"tag": ..., "priority": n} dicts')
     sys.exit(1)
 
 
@@ -114,43 +182,7 @@ FIELD_ALIASES = {
 
 # ------------------- Terminal UI -------------------
 
-class UI:
-  SYMBOLS = {
-    "info":  "[▪]",
-    "ok":    "[✓]",
-    "error": "[✕]",
-    "issue": "[-]"
-  }
-
-  COLORS = {
-    "cyan":   "\033[36m",
-    "green":  "\033[32m",
-    "red":    "\033[31m",
-    "yellow": "\033[33m",
-    "reset":  "\033[0m",
-  }
-
-  @classmethod
-  def paint(cls, text, colour):
-    return f"{cls.COLORS[colour]}{text}{cls.COLORS['reset']}"
-
-  @classmethod
-  def log(cls, kind, message):
-    mapping = {
-      "info":  ("info", "cyan"),
-      "ok":    ("ok", "green"),
-      "error": ("error", "red"),
-      "issue": ("issue", "yellow"),
-    }
-
-    sym, col = mapping[kind]
-    print(f"{cls.paint(cls.SYMBOLS[sym], col)} {message}")
-
-  @staticmethod
-  def line():
-    print()
-
-# ------------------- Ingest Multiple CSVs -------------------
+# ------------------- Ingest multiple cSVs -------------------
 
 
 def _find_key_column(normmap):
@@ -231,7 +263,7 @@ def load_inputs(paths):
       if _find_key_column(normmap) is None:
         report.append(
           f"Skipped {path.name}: matched {kind}'s data columns, but couldn't find a "
-          f"per-site URL/host column to join it on"
+          f"per-site URI/host column to join it on"
         )
         continue
       fingerprint_frames[kind] = (path, df, normmap)
@@ -289,7 +321,7 @@ def attach_fingerprints(registry_df, fingerprints):
   df = df.drop(columns=["_match_key"])
   return df, coverage
 
-# ------------------- Loading and Cleaning -------------------
+# ------------------- Loading and cleaning -------------------
 
 def dedupe_columns(df):
   seen = {}
@@ -354,7 +386,7 @@ def normalise_input(df, cfg):
     elif df.shape[1] == 1:
       df = df.rename(columns={df.columns[0]: "url"})
     else:
-      UI.log("error", "Couldn't find a URL column - name one 'url' (or host/domain/site), "
+      UI.log("error", "Could not find a URI column - name one 'url' (or host/domain/site), "
                        "or supply a single-column CSV")
       sys.exit(1)
 
@@ -363,7 +395,7 @@ def normalise_input(df, cfg):
   if not cfg.get("core_domain"):
     detected = detect_core_domain(df["url"])
     if not detected:
-      UI.log("error", f"Couldn't auto-detect a core domain from this CSV - set 'core_domain' in config/{INSTITUTION_CONFIG_NAME}")
+      UI.log("error", f"Could not auto-detect a core domain from this CSV - set 'core_domain' in config/{INSTITUTION_CONFIG_NAME}")
       sys.exit(1)
     cfg["core_domain"] = detected
     UI.log("info", f"No core_domain set in config/{INSTITUTION_CONFIG_NAME} - auto-detected '{detected}' from this CSV")
@@ -406,7 +438,7 @@ def parse_tag_list(raw):
     pass
   return []
 
-# ------------------- Shared Detection Helpers -------------------
+# ------------------- Shared detection helpers -------------------
 
 def robots_blocks_all(robots_text):
   if not isinstance(robots_text, str) or not robots_text.strip():
@@ -506,7 +538,7 @@ def weighted_subscore(signals, weights):
 def weighted_total(category_subscores, category_weights):
   return (weighted_aggregate(category_subscores, category_weights).fillna(0) * 100).round(2)
 
-# ------------------- Building Signals -------------------
+# ------------------- Building signals -------------------
 
 def find_fingerprint_column(df, signal_name):
   wanted = set(signal_name.split("_"))
@@ -638,7 +670,7 @@ def build_difficulty_signals(df, cfg):
 
   return s, flag_auth_required, robots_blocked, flag_complex, complex_hit, unstable
 
-# ------------------- Category Rollup -------------------
+# ------------------- Category rollup -------------------
 
 def build_category_scores(signals, category_config, index):
   subscores, weights, labels = {}, {}, {}
@@ -659,7 +691,7 @@ def category_why(subscores, weights, labels, index):
     parts = []
     for cat, sub in subscores.items():
       v = sub[i]
-      pts = f"{v * weights[cat]:.1f}" if pd.notna(v) else "–"
+      pts = f"{v * weights[cat]:.1f}" if pd.notna(v) else "-"
       parts.append(f"{labels[cat]}: {pts}/{weights[cat]}")
     return " | ".join(parts) if parts else "No signal available in any category"
   return pd.Series([row_text(i) for i in index], index=index)
@@ -687,7 +719,7 @@ def priority_grade(score, cfg):
 def difficulty_grade(score, cfg):
   return _grade(score, cfg, "difficulty")
 
-# ------------------- Scoring Pipeline -------------------
+# ------------------- Scoring pipeline -------------------
 
 def fingerprint_stage_label(df, kinds_present):
   if not kinds_present:
@@ -737,7 +769,7 @@ def build_review_flags(df, tags, difficulty_signals_extra, cfg):
   pdf_thr = df["total_pdfs"].quantile(cfg["volume_percentile"])
   out["flag_large_volume"] = (df["total_pages"] > max(page_thr, 100)) | (df["total_pdfs"] > max(pdf_thr, 20))
   out["reason_large_volume"] = out.apply(
-    lambda r: (f"Large volume: {int(df.loc[r.name, 'total_pages'])} pages, {int(df.loc[r.name, 'total_pdfs'])} PDFs")
+    lambda r: (f"Large volume: {int(df.loc[r.name, 'total_pages'])} web pages, {int(df.loc[r.name, 'total_pdfs'])} PDFs")
     if r["flag_large_volume"] else "",
     axis=1,
   )
@@ -821,7 +853,7 @@ def score(df, cfg, fp_kinds_present=()):
 
   return out, flags
 
-# ------------------- Crawl Parameters -------------------
+# ------------------- Crawl parameters -------------------
 
 def infer_site_type(df, tags, flags, cfg):
   has_inst_tag = tags["tag_lists"].apply(lambda ts: any(t in cfg["institutional_tags"] for t in ts))
@@ -843,7 +875,7 @@ def infer_site_type(df, tags, flags, cfg):
 # ------------------- Output -------------------
 
 FRIENDLY_COLUMNS = {
-  "url": "URL",
+  "url": "URI",
   "priority_rank": "Priority Rank",
   "priority_score": "Priority Score",
   "priority_score_raw": "Priority Score (Before Difficulty Discount)",
@@ -913,12 +945,11 @@ def print_summary(registry_path, fingerprints, coverage, total, csv_path):
     UI.log("info", "Signals matched:")
     width = max(len(k) for k in kinds)
     for i, kind in enumerate(kinds):
-      branch = "└─" if i == len(kinds) - 1 else "├─"
       matched = coverage.get(kind, 0)
       pct = matched / total * 100 if total else 0
       fp_path, fp_df = fingerprints[kind]
       source = f"{fp_path.name} ({len(fp_df):,} rows)"
-      print(f"    {branch} {kind:<{width}}  {source}, {matched:,} matched ({pct:.1f}%)")
+      UI.leaf(f"{kind:<{width}}  {source}, {matched:,} matched ({pct:.1f}%)", last=i == len(kinds) - 1)
 
   UI.line()
   UI.log("ok", f"{total:,} URIs graded, results saved to: {csv_path}")
@@ -965,8 +996,8 @@ def run(csv_paths):
     scored, flags = score(df, cfg, coverage.keys())
     site_types = infer_site_type(df, build_tag_signals(df, cfg), flags, cfg)
   except KeyError as exc:
-    UI.log("error", f"Your registry export doesn't have a column recognisable as {exc} - "
-                     "add one under that name (spaces/underscores/case don't matter) and rerun")
+    UI.log("error", f"Your registry export does not have a column recognisable as {exc} - "
+                     "add one under that name (spaces/underscores/case do not matter) and rerun")
     sys.exit(1)
 
   path = write_outputs(df, scored, flags, site_types, cfg)
@@ -987,7 +1018,7 @@ def main():
 
   inputs = args.inputs or [DEFAULT_INPUT_DIR]
   if not args.inputs and not DEFAULT_INPUT_DIR.exists():
-    UI.log("error", f"No input given and the default '{DEFAULT_INPUT_DIR}/' folder doesn't exist")
+    UI.log("error", f"No input given and the default '{DEFAULT_INPUT_DIR}/' folder does not exist")
     UI.log("issue", "Pass a folder or CSV files directly, e.g. python tools/scout.py path/to/csvs/")
     sys.exit(1)
 
@@ -998,13 +1029,12 @@ def main():
     sys.exit(1)
 
   UI.line()
-  print("SCOUT :: The University of Edinburgh, Heritage Collections")
-  print("────────────────────────────────────────────────────────────")
+  UI.NAME = "SCOUT"
   UI.line()
 
   run(list(inputs))
 
-# ------------------- Entry Point -------------------
+# ------------------- Entry point -------------------
 
 if __name__ == "__main__":
   main()
