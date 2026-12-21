@@ -8,10 +8,8 @@ Signals are fixed identifiers that SCOUT computes internally, not free text, so 
 
 DIFFICULTY = {
 
-  "exec_time_percentile": 0.95,                        # percentile ceiling for page-weight/load-time signals
-  "unstable_status_codes": {999, 500, 502, 503, 504},  # status codes treated as a failed/unreachable fetch
-
-  # Hostname keyword, flagged as a complex/interactive platform
+  "exec_time_percentile": 0.95,
+  "unstable_status_codes": {999, 500, 502, 503, 504},
 
   "complex_platform_keywords": [
     "search", "booking", "portal", "dashboard", "moodle", "learn",
@@ -20,16 +18,12 @@ DIFFICULTY = {
     "gis.", "database", "catalogue", "repository",
   ],
 
-  # CMS admin-panel paths, ignored so routine boilerplate doesn't count against crawlability
-
   "robots_boilerplate_prefixes": (
     "/wp-admin", "/wp-includes", "/wp-login", "/xmlrpc.php",
     "/cgi-bin", "/umbraco", "/typo3", "/administrator",
   ),
 
-  # ------------------- Difficulty Categories -------------------
-
-  # Category weights sum to 100; signal weights sum to 1.0 within a category
+  # ------------------- Difficulty categories -------------------
 
   "difficulty_categories": {
     "access_barriers": {
@@ -73,9 +67,7 @@ DIFFICULTY = {
     },
   },
 
-  # ------------------- Grading Bands -------------------
-
-  # A+-F bands, 0-100
+  # ------------------- Grading bands -------------------
 
   "difficulty_a_min": 3,
   "difficulty_b_min": 18,
