@@ -2,11 +2,9 @@
 
 ## Overview
 
-*SCOUT* is a framework for scoring websites by archival value and difficulty. The name stands for Scoring for Capture Ordering and Urgency in Triage. It transforms registry metadata and website-derived signals into Priority ([archival value](https://dictionary.archivists.org/entry/archival-value.html)) and Difficulty ([technical appraisal](https://dictionary.archivists.org/entry/technical-appraisal.html)) scores using an adaptable appraisal algorithm inspired by the [Library of Congress Web Archiving Program's appraisal rubric](https://digital.library.unt.edu/ark:/67531/metadc1996915/m1/7). The rubric, weights, scoring and grading can be configured for different practices of archival consignation.
+*SCOUT* is a framework for scoring websites by archival value and difficulty. Rank every website by Priority and Difficulty. It turns registry metadata and website-derived signals into Priority ([archival value](https://dictionary.archivists.org/entry/archival-value.html)) and Difficulty ([technical appraisal](https://dictionary.archivists.org/entry/technical-appraisal.html)) scores with a configurable algorithm inspired by the [Library of Congress Web Archiving Program's appraisal rubric](https://digital.library.unt.edu/ark:/67531/metadc1996915/m1/7).
 
-The reference implementation uses [Little Forest (LEAF)](https://leaf.littleforest.co.uk), with an optional [userscript](#userscript) for displaying results and checking web archivability via [CLEAR+](https://archiveready.com).
-
-*SCOUT* was developed to support web archiving at [Heritage Collections, The University of Edinburgh](https://library.ed.ac.uk/heritage-collections).
+The name stands for Scoring for Capture Ordering and Urgency in Triage. The rubric, weights, scoring and grading can be configured for different practices of archival consignation. The reference implementation uses [Little Forest (LEAF)](https://leaf.littleforest.co.uk), with an optional [userscript](#userscript) for displaying results and checking web archivability via [CLEAR+](https://archiveready.com).
 
 ## Installation
 
